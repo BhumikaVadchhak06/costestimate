@@ -193,7 +193,7 @@ const handleAnalyzeWithAI = async () => {
   };
 
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-12 text-white">
+    <main className="relative min-h-screen bg-transparent px-6 py-12 text-white">
       <div className="mx-auto max-w-3xl">
         <p className="text-sm font-semibold uppercase tracking-widest text-blue-400">
           CostEstimate / Workload
@@ -207,8 +207,8 @@ const handleAnalyzeWithAI = async () => {
           Enter your API usage details to discover cost-saving opportunities.
         </p>
 
-        <div className="mt-10 space-y-6 rounded-2xl border border-slate-800 bg-slate-900 p-8">
-          <div className="rounded-xl border border-blue-500/30 bg-blue-950/20 p-5">
+        <div className="motion-card mt-10 space-y-6 rounded-2xl border border-white/10 bg-slate-900/70 p-8 shadow-2xl shadow-purple-950/10 backdrop-blur-xl">
+          <div className="motion-card rounded-xl border border-blue-500/30 bg-blue-950/30 p-5 backdrop-blur-xl">
   <h2 className="text-xl font-semibold text-blue-400">
     Describe Your Workload with AI
   </h2>
@@ -651,7 +651,7 @@ const handleAnalyzeWithAI = async () => {
             {workloads.map((workload, index) => (
               <div
                 key={index}
-                className="rounded-xl border border-slate-800 bg-slate-900 p-5"
+                className="motion-card rounded-xl border border-white/10 bg-slate-900/70 p-5 backdrop-blur-xl"
               >
                 <div className="flex items-center justify-between gap-4">
                   <h3 className="font-semibold">

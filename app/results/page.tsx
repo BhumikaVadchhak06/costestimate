@@ -165,7 +165,7 @@ const topRecommendations = useMemo(() => {
 
   if (!isLoaded) {
     return (
-      <main className="min-h-screen bg-slate-950 p-8 text-white">
+      <main className="relative min-h-screen bg-transparent p-8 text-white">
         Loading results...
       </main>
     );
@@ -213,7 +213,7 @@ const topRecommendations = useMemo(() => {
 
         {/* Summary Cards */}
         <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-xl border border-slate-800 bg-slate-900 p-6">
+          <div className="motion-card rounded-xl border border-white/10 bg-slate-900/70 p-6 backdrop-blur-xl">
             <p className="text-sm text-slate-400">
               Current Monthly Spend
             </p>
@@ -393,7 +393,7 @@ const topRecommendations = useMemo(() => {
     {topRecommendations.map((item) => (
       <div
         key={item.key}
-        className="rounded-xl border border-white/10 bg-white/5 p-5"
+        className="motion-card rounded-xl border border-white/10 bg-white/5 p-5 backdrop-blur-xl"
       >
         <h3 className="text-lg font-semibold text-white">
           {item.workload.taskType} · {item.workload.quality} Quality
