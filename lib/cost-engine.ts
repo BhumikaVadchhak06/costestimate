@@ -4,7 +4,13 @@ import {
   getRecommendedModel,
   type QualityLevel,
 } from "./model-routing";
-
+function findModelPricing(provider: string, model: string) {
+  return modelPricing.find(
+    (item) =>
+      item.provider.trim().toLowerCase() === provider.trim().toLowerCase() &&
+      item.model.trim().toLowerCase() === model.trim().toLowerCase()
+  );
+}
 const COMMITTED_CAPACITY_DISCOUNT = 0.20;
 
 export type WorkloadInput = {
@@ -72,11 +78,10 @@ function normalizePercentage(value: number | undefined): number {
 export function calculateWorkloadCost(
   workload: WorkloadInput
 ): WorkloadCost | null {
-  const pricing = modelPricing.find(
-    (item) =>
-      item.provider === workload.provider &&
-      item.model === workload.model
-  );
+  const pricing = findModelPricing(
+  workload.provider,
+  workload.model
+);
 
   if (!pricing) {
     return null;
@@ -176,11 +181,10 @@ export function calculateWorkloadCost(
 export function calculateCommittedCapacitySavings(
   workload: WorkloadInput
 ): number {
-  const pricing = modelPricing.find(
-    (item) =>
-      item.provider === workload.provider &&
-      item.model === workload.model
-  );
+  const pricing = findModelPricing(
+  workload.provider,
+  workload.model
+);
 
   if (!pricing) {
     return 0;

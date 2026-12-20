@@ -9,6 +9,9 @@ import {
   optimizeWorkload,
   type WorkloadInput,
 } from "@/lib/cost-engine";
+import {
+  getRoutingRecommendation,
+} from "@/lib/model-routing";
 
 type SavingsBreakdown = {
   caching: number;
@@ -24,6 +27,7 @@ export default function ResultsPage() {
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
+  const loadWorkloads = () => {
     try {
       const savedWorkloads = localStorage.getItem("workloads");
 
@@ -36,16 +40,64 @@ export default function ResultsPage() {
       }
     } catch {
       console.error("Unable to load saved workloads.");
+    } finally {
+      setIsLoaded(true);
     }
+  };
 
-    setIsLoaded(true);
-  }, []);
+  const timeoutId = window.setTimeout(loadWorkloads, 0);
 
+  return () => window.clearTimeout(timeoutId);
+}, []);
   const summary = useMemo(
     () => calculateOptimizationSummary(workloads),
     [workloads]
   );
+const topRecommendations = useMemo(() => {
+  return workloads.map((workload, index) => {
+    const recommendation = getRoutingRecommendation(
+      workload.taskType,
+      workload.quality as "High" | "Medium" | "Low",
+      workload.inputTokens,
+      workload.outputTokens
+    );
 
+    if (!recommendation) {
+      return {
+        key: index,
+        workload,
+        models: [],
+        note: "No recommendations available.",
+      };
+    }
+
+    const models = [
+      recommendation.recommendedModel,
+      ...recommendation.alternatives,
+    ]
+      .map((model) => {
+  const cost = calculateWorkloadCost({
+    ...workload,
+    provider: model.provider,
+    model: model.model,
+  });
+
+  return {
+    ...model,
+    monthlyCost: cost?.totalMonthlyCost ?? 0,
+  };
+})
+      .sort((a, b) => a.monthlyCost - b.monthlyCost)
+      .slice(0, 3);
+
+    return {
+      key: index,
+      workload,
+      models,
+      note: recommendation.note,
+    };
+  });
+}, [workloads]);
   const breakdown = useMemo<SavingsBreakdown>(() => {
     return workloads.reduce(
       (total, workload) => {
@@ -327,7 +379,66 @@ export default function ResultsPage() {
             </table>
           </div>
         </div>
+{/* Top 3 Model Recommendations */}
+<section className="mt-10">
+  <h2 className="text-2xl font-bold text-white">
+    Top 3 Model Options
+  </h2>
 
+  <p className="mt-2 text-sm text-gray-400">
+    Compare estimated monthly costs for alternative models.
+  </p>
+
+  <div className="mt-6 space-y-6">
+    {topRecommendations.map((item) => (
+      <div
+        key={item.key}
+        className="rounded-xl border border-white/10 bg-white/5 p-5"
+      >
+        <h3 className="text-lg font-semibold text-white">
+          {item.workload.taskType} · {item.workload.quality} Quality
+        </h3>
+
+        <p className="mt-1 text-sm text-gray-400">
+          Current model: {item.workload.provider} — {item.workload.model}
+        </p>
+
+        {item.models.length > 0 ? (
+          <div className="mt-4 space-y-3">
+            {item.models.map((model, index) => (
+              <div
+                key={`${model.provider}-${model.model}`}
+                className="flex flex-col justify-between gap-2 rounded-lg border border-white/10 p-4 sm:flex-row sm:items-center"
+              >
+                <div>
+                  <p className="font-medium text-white">
+                    {index + 1}. {model.provider} — {model.model}
+                  </p>
+                  <p className="text-xs text-gray-400">
+                    Estimated monthly cost
+                  </p>
+                </div>
+
+                <p className="text-lg font-bold text-green-400">
+                  ${model.monthlyCost.toFixed(2)}
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-4 text-sm text-yellow-400">
+            No recommendations available for this workload.
+          </p>
+        )}
+
+        <p className="mt-4 text-xs text-yellow-300">
+          Note: Recommendations are ranked by estimated cost. Model quality
+          and task suitability have not yet been benchmark-validated.
+        </p>
+      </div>
+    ))}
+  </div>
+</section>
         {/* Recommendations */}
         <div className="mt-8 rounded-xl border border-slate-800 bg-slate-900 p-6">
           <h2 className="text-xl font-semibold">
