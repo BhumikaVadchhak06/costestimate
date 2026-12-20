@@ -1,6 +1,7 @@
 
 import { GoogleGenAI } from "@google/genai";
 import { NextRequest, NextResponse } from "next/server";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
@@ -9,8 +10,13 @@ const ai = new GoogleGenAI({
 const MAX_INPUT_LENGTH = 2000;
 const DAILY_REQUEST_LIMIT = 10;
 
-// Temporary in-memory protection for the MVP.
-// A persistent shared limiter will be needed for production.
+// Reserve $0.05 for each Gemini request.
+// The Supabase function enforces the shared $5 daily budget.
+const REQUEST_BUDGET_USD = 0.05;
+const DAILY_BUDGET_USD = 5;
+
+// Temporary per-IP protection for the MVP.
+// This is in-memory and resets when the server restarts.
 const requestCounts = new Map<string, { count: number; date: string }>();
 
 const schema = {
@@ -109,6 +115,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Per-IP daily request limit.
     const ip =
       request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       "unknown";
@@ -123,6 +130,35 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Atomically reserve $0.05 from the shared daily $5 budget.
+    const supabase = createServerSupabaseClient();
+
+    const { data: budgetReserved, error: budgetError } =
+      await supabase.rpc("reserve_llm_daily_budget", {
+        p_amount: REQUEST_BUDGET_USD,
+        p_limit: DAILY_BUDGET_USD,
+      });
+
+    if (budgetError) {
+      console.error("Daily LLM budget reservation failed:", budgetError);
+
+      return NextResponse.json(
+        { error: "Unable to verify AI usage budget. Please try again later." },
+        { status: 500 }
+      );
+    }
+
+    if (budgetReserved !== true) {
+      return NextResponse.json(
+        {
+          error:
+            "Daily AI budget limit reached. Please try again tomorrow.",
+        },
+        { status: 429 }
+      );
+    }
+
+    // Count the request only after the budget reservation succeeds.
     requestCounts.set(ip, {
       date: today,
       count: usage?.date === today ? usage.count + 1 : 1,
